@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KW-STRCS Prototype</title>
+<meta name="claude:search" content="Interactive frontend prototype of the KiteWing Pasir Smart Tour & River Care System. Visitors view schedules, book QR tickets, report litter with validation, and track eco-reward points; staff verify reports and scan tickets. Looks like a small mobile-first tourism app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f8f7;--card:#fff;--tx:#12302c;--mu:#566d69;--pr:#0f766e;--prt:#fff;--bd:#cfe0dc;--er:#b42318;--ok:#067647;--wa:#b54708;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b19;--card:#16282a;--tx:#e6f3f1;--mu:#9bb5b0;--pr:#2dd4bf;--prt:#06201c;--bd:#2a4543;--er:#ff8a80;--ok:#5ee0a0;--wa:#ffb766;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b19;--card:#16282a;--tx:#e6f3f1;--mu:#9bb5b0;--pr:#2dd4bf;--prt:#06201c;--bd:#2a4543;--er:#ff8a80;--ok:#5ee0a0;--wa:#ffb766;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,Arial,sans-serif;padding-bottom:70px}
+header{padding:14px 16px;background:var(--pr);color:var(--prt)}header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}label{display:block;font-weight:600;margin:10px 0 4px;font-size:14px}
+input,select,button{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);min-height:44px}
+input[type=checkbox]{width:auto;min-height:0;margin-right:8px}
+button{background:var(--pr);color:var(--prt);border:0;font-weight:600;cursor:pointer;margin-top:12px}button.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--wa);outline-offset:2px}
+.err{color:var(--er);font-size:13px;min-height:1em;margin-top:3px}.ok{color:var(--ok)}.wa{color:var(--wa)}.mu{color:var(--mu);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.row button{width:auto;margin:0;padding:6px 12px;min-height:36px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--bd);font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;text-align:center;padding:10px 2px;font-size:12px;color:var(--mu);text-decoration:none;min-height:44px}nav a.on{color:var(--pr);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big{font-size:26px;font-weight:700}
+.view{display:none}.view.on{display:block}svg.qr{width:160px;height:160px;background:#fff;border:6px solid #fff;display:block;margin:8px auto}
+</style>
+</head>
+<body>
+<header><h1>KiteWing Pasir · Smart Tour &amp; River Care</h1><p>KW-STRCS prototype (sample data, no real server)</p></header>
+<main>
+<section id="home" class="view">
+<div class="card"><h2>Today’s conditions</h2><div class="grid"><div><div class="big">31°C</div><span class="mu">Partly cloudy</span></div><div><div class="big">High 14:20</div><span class="mu">Tide 3.1 m</span></div></div><p id="advisory" class="ok" role="status">Conditions safe for boating.</p></div>
+<div class="card"><h2>Tour schedule</h2><div id="slots"></div></div>
+</section>
+
+<section id="book" class="view">
+<div class="card"><h2>Book a tour</h2>
+<label for="bSlot">Departure</label><select id="bSlot"></select>
+<label for="bName">Full name</label><input id="bName" autocomplete="name" aria-describedby="eName"><div class="err" id="eName"></div>
+<label for="bPhone">Phone (e.g. 012-3456789)</label><input id="bPhone" inputmode="tel" aria-describedby="ePhone"><div class="err" id="ePhone"></div>
+<label for="bPax">Passengers (1–6)</label><input id="bPax" type="number" value="1" aria-describedby="ePax"><div class="err" id="ePax"></div>
+<button id="bGo">Confirm booking</button></div>
+<div class="card" id="ticket" hidden><h2>Your digital pass</h2><div id="qr"></div><p class="mu" style="text-align:center" id="tInfo"></p></div>
+</section>
+
+<section id="report" class="view">
+<div class="card"><h2>Report litter</h2>
+<label for="rPhoto">Photo of litter</label><input id="rPhoto" type="file" accept="image/*" aria-describedby="ePhoto"><div class="err" id="ePhoto"></div>
+<label for="rLat">Latitude</label><input id="rLat" inputmode="decimal" placeholder="3.3350" aria-describedby="eGps">
+<label for="rLng">Longitude</label><input id="rLng" inputmode="decimal" placeholder="101.2500"><div class="err" id="eGps"></div>
+<button class="s" id="rLoc" type="button">Use sample location</button>
+<label for="rType">Waste type</label><select id="rType"><option value="">Select…</option><option>Plastic</option><option>Glass</option><option>Metal</option><option>Organic</option><option value="HAZ">Hazardous / chemical</option></select><div class="err" id="eType"></div>
+<label><input type="checkbox" id="rJetty">I will hand this waste in at the jetty</label>
+<button id="rGo">Submit report</button><p id="rMsg" role="status" style="font-weight:600"></p></div>
+</section>
+
+<section id="rewards" class="view">
+<div class="card"><h2>Eco-Reward balance</h2><div class="big"><span id="pts">120</span> pts</div><p class="mu">Earn points when staff verify waste you hand in.</p></div>
+<div class="card"><h2>Redeem</h2>
+<div class="row"><span>RM2 boat fare discount<br><span class="mu">100 pts</span></span><button data-c="100" data-n="RM2 fare discount">Redeem</button></div>
+<div class="row"><span>Local vendor voucher<br><span class="mu">150 pts</span></span><button data-c="150" data-n="Vendor voucher">Redeem</button></div>
+<p id="rdMsg" role="status" class="mu"></p></div>
+</section>
+
+<section id="staff" class="view">
+<div class="card"><h2>Boarding scan</h2>
+<label for="sCode">Ticket code</label><input id="sCode" placeholder="KW-1001"><label><input type="checkbox" id="sUnsafe">Simulate unsafe weather / tide</label>
+<button id="sScan">Check &amp; board</button><p id="sMsg" role="status" style="font-weight:600"></p></div>
+<div class="card"><h2>Reports awaiting review</h2><div id="queue"><p class="mu">None yet. Submit one from the Report tab.</p></div></div>
+<div class="card"><h2>Dashboard</h2><div class="grid"><div><div class="big" id="dB">0</div><span class="mu">Bookings</span></div><div><div class="big" id="dR">0</div><span class="mu">Verified reports</span></div></div></div>
+</section>
+</main>
+<nav aria-label="Main"><a href="#home">Home</a><a href="#book">Book</a><a href="#report">Report</a><a href="#rewards">Rewards</a><a href="#staff">Staff</a></nav>
+<script>
+var slots=[{id:0,t:"09:00",cap:12,n:7},{id:1,t:"11:00",cap:12,n:12},{id:2,t:"14:30",cap:12,n:3},{id:3,t:"16:30",cap:12,n:0}];
+var tickets={},seq=1001,pts=120,reports=[],verified=0,bookings=0;
+var $=function(i){return document.getElementById(i)};
+function fillSlots(){$("slots").innerHTML=slots.map(function(s){var left=s.cap-s.n;return '<div class="row"><span><b>'+s.t+'</b> · Eco boat<br><span class="mu">'+(left>0?left+' seats left':'Full')+'</span></span><span class="pill">'+(left>0?'Open':'Full')+'</span></div>'}).join("");
+$("bSlot").innerHTML=slots.map(function(s){return '<option value="'+s.id+'"'+(s.n>=s.cap?' disabled':'')+'>'+s.t+' ('+(s.cap-s.n)+' left)</option>'}).join("")}
+function route(){var h=(location.hash||"#home").slice(1);if(!$(h))h="home";document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id===h)});document.querySelectorAll("nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+h)})}
+window.addEventListener("hashchange",route);
+function qrSvg(code){var n=21,h=0,i,x,y,out="";for(i=0;i<code.length;i++)h=(h*31+code.charCodeAt(i))>>>0;
+function f(x,y){return (x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13)}
+function fp(x,y){var a=x%14>6?x-14:x,b=y>13?y-14:y;a=Math.max(a,0);var m=Math.max(Math.abs(a-3),Math.abs(b-3));return m!==2}
+for(y=0;y<n;y++)for(x=0;x<n;x++){var on;if(f(x,y)){var ax=x>13?x-14:x,ay=y>13?y-14:y;var m=Math.max(Math.abs(ax-3),Math.abs(ay-3));on=m!==2&&m<4}else{h=(h*1103515245+12345)>>>0;on=(h>>16)&1}
+if(on)out+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}
+return '<svg class="qr" viewBox="0 0 21 21" role="img" aria-label="Simulated QR code for '+code+'">'+out+'</svg>'}
+function setErr(id,m){$(id).textContent=m||""}
+$("bGo").onclick=function(){var nm=$("bName").value.trim(),ph=$("bPhone").value.trim(),px=Number($("bPax").value),s=slots[$("bSlot").value],ok=true;
+setErr("eName",nm.length<3?"Enter your full name (at least 3 characters).":"");ok=ok&&nm.length>=3;
+var pv=/^01\d-?\d{7,8}$/.test(ph);setErr("ePhone",pv?"":"Use a Malaysian mobile number, e.g. 012-3456789.");ok=ok&&pv;
+var xv=Number.isInteger(px)&&px>=1&&px<=6;setErr("ePax",xv?"":"Passengers must be a whole number from 1 to 6.");ok=ok&&xv;
+if(ok&&s.cap-s.n<px){setErr("ePax","Only "+(s.cap-s.n)+" seats left on this departure.");ok=false}
+if(!ok)return;var code="KW-"+(seq++);s.n+=px;bookings++;tickets[code]={slot:s,pax:px,used:false,name:nm};
+$("qr").innerHTML=qrSvg(code);$("tInfo").innerHTML="<b>"+code+"</b><br>"+s.t+" · "+px+" pax · "+nm.replace(/</g,"&lt;")+"<br>Pay at the jetty counter.";$("ticket").hidden=false;fillSlots();$("dB").textContent=bookings;$("ticket").scrollIntoView({behavior:"smooth"})};
+$("rLoc").onclick=function(){$("rLat").value="3.3352";$("rLng").value="101.2491"};
+$("rGo").onclick=function(){var m=$("rMsg"),ok=true,la=parseFloat($("rLat").value),lo=parseFloat($("rLng").value),t=$("rType").value;m.className="";
+setErr("ePhoto",$("rPhoto").files.length?"":"A clear photo is required.");ok=ok&&$("rPhoto").files.length>0;
+var gv=!isNaN(la)&&!isNaN(lo)&&la>=-90&&la<=90&&lo>=-180&&lo<=180;setErr("eGps",gv?"":"Enter a valid latitude and longitude, or tap “Use sample location”.");ok=ok&&gv;
+setErr("eType",t?"":"Choose a waste type.");ok=ok&&!!t;
+if(!ok){m.className="err";m.textContent="Please include a clear photo, timestamp, and location so your report can be reviewed.";return}
+if(t==="HAZ"){m.className="wa";m.textContent="Please do not handle hazardous waste. This has been flagged for environmental officers. (0 points)";return}
+var dup=reports.some(function(r){return Math.abs(r.la-la)<.00015&&Math.abs(r.lo-lo)<.00015});
+var r={la:la,lo:lo,type:t,jetty:$("rJetty").checked,status:dup?"DUPLICATE_LINKED":"PENDING_REVIEW"};reports.push(r);
+m.className="ok";m.textContent=dup?"Similar litter was recently reported nearby. Your report has been linked to help confirm it.":"Report received. Waiting for staff review.";queueUI()};
+function queueUI(){var q=reports.filter(function(r){return r.status!=="DONE"&&r.status!=="REJECTED"});
+$("queue").innerHTML=q.length?q.map(function(r,i){return '<div class="row"><span>'+r.type+' · '+r.la.toFixed(4)+', '+r.lo.toFixed(4)+'<br><span class="mu">'+r.status+(r.jetty?' · jetty hand-in':'')+'</span></span><span><button data-a="y" data-i="'+reports.indexOf(r)+'">Approve</button> <button class="s" data-a="n" data-i="'+reports.indexOf(r)+'">Reject</button></span></div>'}).join(""):'<p class="mu">No reports waiting.</p>';$("dR").textContent=verified}
+$("queue").onclick=function(e){var b=e.target.closest("button");if(!b)return;var r=reports[b.dataset.i];
+if(b.dataset.a==="y"){r.status="DONE";verified++;if(r.jetty){pts+=30;$("pts").textContent=pts}}else r.status="REJECTED";queueUI()};
+document.querySelectorAll("#rewards button").forEach(function(b){b.onclick=function(){var c=+b.dataset.c,m=$("rdMsg");if(pts<c){m.className="err";m.textContent="Not enough points. You need "+(c-pts)+" more."}else{pts-=c;$("pts").textContent=pts;m.className="ok";m.textContent=b.dataset.n+" redeemed."}}});
+$("sScan").onclick=function(){var m=$("sMsg"),c=$("sCode").value.trim().toUpperCase(),t=tickets[c];m.className="err";
+if($("sUnsafe").checked){m.className="wa";m.textContent="Boarding paused: unsafe weather or tide. Passengers will be notified.";return}
+if(!t){m.textContent="Invalid code. Direct passenger to jetty staff.";return}
+if(t.used){m.textContent="Already scanned. Direct passenger to jetty staff.";return}
+t.used=true;m.className="ok";m.textContent="Boarding allowed: "+t.pax+" pax, "+t.slot.t+" departure."};
+$("sUnsafe").onchange=function(){var a=$("advisory");a.className=this.checked?"wa":"ok";a.textContent=this.checked?"Advisory: unsafe conditions, departures may be delayed.":"Conditions safe for boating."};
+fillSlots();route();queueUI();
+</script>
+</body>
+</html>
